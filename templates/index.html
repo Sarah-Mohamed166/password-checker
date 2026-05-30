@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Password Strength Checker — DecodeLabs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: #0a0a0f;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .grid-bg {
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(90px); pointer-events: none;
+    }
+    .orb1 { width: 400px; height: 400px; background: rgba(83,74,183,0.22); top: -120px; right: -80px; }
+    .orb2 { width: 350px; height: 350px; background: rgba(29,158,117,0.14); bottom: -80px; left: -60px; }
+
+    .card {
+      position: relative; z-index: 1;
+      background: rgba(255,255,255,0.03);
+      border: 0.5px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 2.5rem;
+      width: 100%; max-width: 480px;
+      backdrop-filter: blur(10px);
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(83,74,183,0.2);
+      border: 0.5px solid rgba(83,74,183,0.5);
+      color: #AFA9EC;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      padding: 4px 12px; border-radius: 20px;
+      text-transform: uppercase; margin-bottom: 1.25rem;
+    }
+
+    h1 {
+      font-size: 30px; font-weight: 800; color: #fff;
+      line-height: 1.15; margin-bottom: 0.3rem;
+    }
+    h1 span { color: #7F77DD; }
+
+    .subtitle {
+      font-size: 12px; color: rgba(255,255,255,0.35);
+      font-family: 'DM Mono', monospace; margin-bottom: 2rem;
+    }
+
+    /* Input */
+    .input-wrap { position: relative; margin-bottom: 1rem; }
+    .input-wrap input {
+      width: 100%; padding: 14px 50px 14px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 0.5px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      color: #fff; font-size: 15px;
+      font-family: 'DM Mono', monospace;
+      outline: none; transition: border-color 0.2s;
+    }
+    .input-wrap input:focus { border-color: rgba(127,119,221,0.6); }
+    .input-wrap input::placeholder { color: rgba(255,255,255,0.2); }
+    .eye-btn {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: rgba(255,255,255,0.3); font-size: 18px;
+      transition: color 0.2s;
+    }
+    .eye-btn:hover { color: rgba(255,255,255,0.7); }
+
+    /* Meter */
+    .meter-row { display: flex; gap: 6px; margin-bottom: 0.5rem; }
+    .seg {
+      flex: 1; height: 4px; border-radius: 2px;
+      background: rgba(255,255,255,0.08);
+      transition: background 0.35s ease;
+    }
+    .seg.weak   { background: #E24B4A; }
+    .seg.medium { background: #EF9F27; }
+    .seg.strong { background: #1D9E75; }
+
+    .label-row {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 1.25rem;
+    }
+    .strength-label {
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      font-family: 'DM Mono', monospace; transition: color 0.3s;
+    }
+    .strength-label.none   { color: rgba(255,255,255,0.25); }
+    .strength-label.weak   { color: #E24B4A; }
+    .strength-label.medium { color: #EF9F27; }
+    .strength-label.strong { color: #1D9E75; }
+    .char-count { font-size: 11px; color: rgba(255,255,255,0.25); font-family: 'DM Mono', monospace; }
+
+    /* Checks */
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+    .check-item {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.03);
+      border: 0.5px solid rgba(255,255,255,0.07);
+      border-radius: 8px; padding: 8px 10px;
+      transition: border-color 0.3s;
+    }
+    .check-item.pass { border-color: rgba(29,158,117,0.4); }
+    .check-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(255,255,255,0.15); flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .check-item.pass .check-dot { background: #1D9E75; }
+    .check-text {
+      font-size: 11px; color: rgba(255,255,255,0.3);
+      font-family: 'DM Mono', monospace; transition: color 0.3s;
+    }
+    .check-item.pass .check-text { color: rgba(255,255,255,0.75); }
+
+    /* Result box */
+    .result-box {
+      border-radius: 10px; padding: 12px 14px;
+      border: 0.5px solid rgba(255,255,255,0.07);
+      background: rgba(255,255,255,0.03);
+      font-size: 12px; color: rgba(255,255,255,0.35);
+      font-family: 'DM Mono', monospace;
+      line-height: 1.6; min-height: 44px;
+      transition: all 0.3s; margin-bottom: 1.5rem;
+    }
+    .result-box.weak   { border-color: rgba(226,75,74,0.3);  background: rgba(226,75,74,0.06);  color: #F09595; }
+    .result-box.medium { border-color: rgba(239,159,39,0.3); background: rgba(239,159,39,0.06); color: #FAC775; }
+    .result-box.strong { border-color: rgba(29,158,117,0.3); background: rgba(29,158,117,0.06); color: #5DCAA5; }
+
+    /* Footer */
+    .footer { display: flex; justify-content: space-between; align-items: center; }
+    .footer-tag { font-size: 10px; color: rgba(255,255,255,0.18); font-family: 'DM Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+    .reset-btn {
+      background: rgba(127,119,221,0.15);
+      border: 0.5px solid rgba(127,119,221,0.4);
+      color: #AFA9EC; font-size: 11px;
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      padding: 6px 16px; border-radius: 20px;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.05em;
+    }
+    .reset-btn:hover { background: rgba(127,119,221,0.3); }
+
+    /* Python badge */
+    .python-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(59,109,17,0.2);
+      border: 0.5px solid rgba(59,109,17,0.5);
+      color: #97C459; font-size: 10px; font-weight: 700;
+      padding: 3px 10px; border-radius: 20px;
+      font-family: 'DM Mono', monospace; margin-left: 8px;
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+
+  <div class="card">
+    <div>
+      <span class="badge"><i class="ti ti-shield-lock"></i> DecodeLabs · Project 1</span>
+      <span class="python-tag"><i class="ti ti-brand-python"></i> Flask</span>
+    </div>
+
+    <h1>Password <span>Strength</span><br>Checker</h1>
+    <p class="subtitle">// powered by Python · Flask · regex</p>
+
+    <div class="input-wrap">
+      <input type="password" id="pw" placeholder="Type a password to test…" autocomplete="off" />
+      <button class="eye-btn" id="eyeBtn" aria-label="Toggle visibility">
+        <i class="ti ti-eye" id="eyeIcon"></i>
+      </button>
+    </div>
+
+    <div class="meter-row">
+      <div class="seg" id="s1"></div>
+      <div class="seg" id="s2"></div>
+      <div class="seg" id="s3"></div>
+      <div class="seg" id="s4"></div>
+    </div>
+
+    <div class="label-row">
+      <span class="strength-label none" id="strengthLabel">— awaiting input</span>
+      <span class="char-count" id="charCount">0 chars</span>
+    </div>
+
+    <div class="checks">
+      <div class="check-item" id="c-len">
+        <div class="check-dot"></div>
+        <span class="check-text">8+ characters</span>
+      </div>
+      <div class="check-item" id="c-upper">
+        <div class="check-dot"></div>
+        <span class="check-text">uppercase A–Z</span>
+      </div>
+      <div class="check-item" id="c-digit">
+        <div class="check-dot"></div>
+        <span class="check-text">number 0–9</span>
+      </div>
+      <div class="check-item" id="c-symbol">
+        <div class="check-dot"></div>
+        <span class="check-text">symbol !@#…</span>
+      </div>
+    </div>
+
+    <div class="result-box" id="resultBox">Enter a password above to see the analysis.</div>
+
+    <div class="footer">
+      <span class="footer-tag">Cyber Security · Batch 2026</span>
+      <button class="reset-btn" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+
+  <script>
+    const pw           = document.getElementById('pw');
+    const eyeBtn       = document.getElementById('eyeBtn');
+    const eyeIcon      = document.getElementById('eyeIcon');
+    const segs         = ['s1','s2','s3','s4'].map(id => document.getElementById(id));
+    const label        = document.getElementById('strengthLabel');
+    const charCount    = document.getElementById('charCount');
+    const resultBox    = document.getElementById('resultBox');
+    const checkEls     = {
+      len:    document.getElementById('c-len'),
+      upper:  document.getElementById('c-upper'),
+      digit:  document.getElementById('c-digit'),
+      symbol: document.getElementById('c-symbol'),
+    };
+
+    const segCount = { weak: 1, medium: 2, strong: 4 };
+    const messages = {
+      none:   'Enter a password above to see the analysis.',
+      weak:   '',
+      medium: '',
+      strong: '',
+    };
+
+    eyeBtn.addEventListener('click', () => {
+      const show = pw.type === 'password';
+      pw.type = show ? 'text' : 'password';
+      eyeIcon.className = show ? 'ti ti-eye-off' : 'ti ti-eye';
+    });
+
+    let debounceTimer;
+    pw.addEventListener('input', () => {
+      const n = pw.value.length;
+      charCount.textContent = n + ' char' + (n !== 1 ? 's' : '');
+      clearTimeout(debounceTimer);
+      if (n === 0) { resetDisplay(); return; }
+      debounceTimer = setTimeout(() => sendToFlask(pw.value), 120);
+    });
+
+    async function sendToFlask(password) {
+      const res  = await fetch('/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      updateUI(data);
+    }
+
+    function updateUI(data) {
+      const tier = data.tier || 'none';
+
+      checkEls.len.classList.toggle('pass',    data.has_len);
+      checkEls.upper.classList.toggle('pass',  data.has_upper);
+      checkEls.digit.classList.toggle('pass',  data.has_digit);
+      checkEls.symbol.classList.toggle('pass', data.has_symbol);
+
+      segs.forEach((s, i) => {
+        s.className = 'seg';
+        if (i < (segCount[tier] || 0)) s.classList.add(tier);
+      });
+
+      label.className = 'strength-label ' + tier;
+      label.textContent = tier === 'none' ? '— awaiting input' : tier.toUpperCase();
+
+      resultBox.className = 'result-box ' + tier;
+      resultBox.textContent = data.message || messages[tier];
+    }
+
+    function resetDisplay() {
+      segs.forEach(s => s.className = 'seg');
+      label.className = 'strength-label none';
+      label.textContent = '— awaiting input';
+      resultBox.className = 'result-box';
+      resultBox.textContent = 'Enter a password above to see the analysis.';
+      Object.values(checkEls).forEach(el => el.classList.remove('pass'));
+    }
+
+    function resetAll() {
+      pw.value = '';
+      charCount.textContent = '0 chars';
+      resetDisplay();
+      pw.focus();
+    }
+  </script>
+</body>
+</html>
